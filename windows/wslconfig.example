@@ -1,0 +1,9 @@
+# Copy to C:\Users\<your-user>\.wslconfig on Windows, then run `wsl --shutdown` in PowerShell.
+# Caps WSL2 so Windows keeps ~6 GB of the 16 GB for itself. Without a cap, WSL2 can take
+# up to half of RAM by default and the cluster competes with Windows for memory.
+[wsl2]
+memory=10GB
+swap=4GB
+# Optional: limit CPU cores given to WSL2 (default is all logical cores).
+# Leaving 2 cores for Windows keeps the desktop responsive during load tests.
+# processors=6

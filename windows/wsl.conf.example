@@ -1,0 +1,6 @@
+# Copy into WSL Ubuntu as /etc/wsl.conf:
+#   sudo cp windows/wsl.conf.example /etc/wsl.conf
+# then run `wsl --shutdown` in PowerShell and reopen Ubuntu.
+# systemd is required to run Docker Engine as a service inside WSL2.
+[boot]
+systemd=true

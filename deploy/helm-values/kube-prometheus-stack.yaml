@@ -1,0 +1,113 @@
+# kube-prometheus-stack values for a kind cluster on a 16 GB laptop (WSL2 capped at ~10 GB).
+# Release name is "kps"; fullnameOverride keeps resource names short (kps-prometheus, ...).
+fullnameOverride: kps
+
+# kind binds these control-plane components' metrics endpoints to 127.0.0.1, so
+# Prometheus cannot scrape them. SentinelScale does not need them; disabling both the
+# scrape configs and their alert rules avoids permanently-down targets and false alerts.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+
+prometheusOperator:
+  nodeSelector: &observability
+    sentinelscale.io/pool: observability
+  admissionWebhooks:
+    patch:
+      nodeSelector: *observability
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+prometheus:
+  prometheusSpec:
+    nodeSelector: *observability
+    # 10s resolution is fine enough for 60-120s forecast horizons. The benchmark app's
+    # ServiceMonitors (Step 2) can scrape faster if needed.
+    scrapeInterval: 10s
+    evaluationInterval: 10s
+    retention: 7d
+    retentionSize: 4GB
+    # Pick up ServiceMonitors, PodMonitors, Probes and rules from every namespace, not
+    # only those labelled with this Helm release. The benchmark app and SentinelScale
+    # ship their own.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 768Mi
+      limits:
+        memory: 2Gi
+    # Persist TSDB on kind's built-in local-path StorageClass so experiment data survives
+    # Prometheus pod restarts. It is still lost when the cluster is deleted.
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: standard
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 6Gi
+
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector: *observability
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+grafana:
+  nodeSelector: *observability
+  # Credentials come from the grafana-admin Secret created by scripts/monitoring-up.sh,
+  # replacing the chart's publicly known default password.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+
+kube-state-metrics:
+  nodeSelector: *observability
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 64Mi

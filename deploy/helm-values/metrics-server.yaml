@@ -1,0 +1,16 @@
+# metrics-server feeds the resource metrics API used by the native HPA.
+# kind's kubelets use self-signed serving certificates, so TLS verification of the
+# kubelet must be skipped. Acceptable for a local cluster only; never in production.
+# The chart's default metric resolution (15s) is kept.
+args:
+  - --kubelet-insecure-tls
+
+nodeSelector:
+  sentinelscale.io/pool: observability
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 200Mi

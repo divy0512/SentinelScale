@@ -1,0 +1,9 @@
+# Project-wide tool configuration. Python packages are added in later steps.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["dashboard"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

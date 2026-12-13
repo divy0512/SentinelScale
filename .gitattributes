@@ -1,0 +1,4 @@
+# Keep LF line endings even if the repo is touched from Windows; CRLF breaks bash scripts.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

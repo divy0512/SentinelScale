@@ -1,0 +1,27 @@
+# kind cluster for SentinelScale. The cluster name comes from CLUSTER_NAME in .env.
+#
+#   control-plane : Kubernetes control plane only (tainted; no regular workloads)
+#   worker 1      : observability stack (Prometheus, Alertmanager, Grafana, operators)
+#   worker 2      : benchmark application and its dependencies (Step 2 onward)
+#
+# All kind nodes share the host's CPU and RAM, so this separation is scheduling-level
+# isolation only. It keeps Prometheus off the node whose pods we measure, but it does
+# not create extra hardware capacity.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # NodePort for the benchmark API gateway (Step 2), reachable at
+      # http://localhost:30080 from WSL and Windows. Port mappings can only be
+      # defined when the cluster is created, so it is reserved now.
+      - containerPort: 30080
+        hostPort: 30080
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+  - role: worker
+    labels:
+      sentinelscale.io/pool: observability
+  - role: worker
+    labels:
+      sentinelscale.io/pool: workload
